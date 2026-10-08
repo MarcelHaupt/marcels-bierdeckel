@@ -404,6 +404,47 @@
            ERROR SECTION
            ============================================ */
 
+        .trend-box {
+            display: none;
+            margin: calc(var(--spacing-md) * -1) 0 var(--spacing-lg);
+            padding: var(--spacing-md) var(--spacing-lg);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            background: #FFFFFF;
+            font-size: 0.9rem;
+        }
+
+        .trend-box.active {
+            display: block;
+        }
+
+        .trend-box h3 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin-bottom: var(--spacing-xs);
+        }
+
+        .trend-box ul {
+            margin: 0 0 0 1.2em;
+        }
+
+        .trend-box li {
+            margin-bottom: var(--spacing-xs);
+        }
+
+        .trend-box a {
+            color: var(--color-text-secondary);
+        }
+
+        .trend-box .trend-domain {
+            color: var(--color-primary);
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            margin-right: 6px;
+        }
+
         #errorSection {
             display: none;
             background: #FFEBEE;
@@ -610,6 +651,8 @@
                 <div id="briefContent"></div>
             </div>
 
+            <div id="trendBox" class="trend-box"></div>
+
             <div class="button-group">
                 <button class="btn-primary btn-small" onclick="copyBrief()">
                     <span id="copyBtn">📋 Kopieren</span>
@@ -667,7 +710,9 @@
                 newBtn: '+ Neuer Brief',
                 recentTitle: '📚 Deine letzten Briefs',
                 copiedMsg: 'Brief in Zwischenablage kopiert! ✅',
-                viewBtn: 'Anzeigen'
+                viewBtn: 'Anzeigen',
+                trendTitle: '📡 Trend-Radar für dieses Projekt',
+                trendNote: 'Diese Signale hat LEO als Kontext bekommen. Genutzt werden nur die, die passen.'
             },
             en: {
                 subtitle: 'Your Creative Brief using the Marcel Haupt Method',
@@ -691,7 +736,9 @@
                 newBtn: '+ New Brief',
                 recentTitle: '📚 Your Recent Briefs',
                 copiedMsg: 'Brief copied to clipboard! ✅',
-                viewBtn: 'View'
+                viewBtn: 'View',
+                trendTitle: '📡 Trend radar for this project',
+                trendNote: 'LEO received these signals as context and only uses the ones that fit.'
             }
         };
 
@@ -842,6 +889,7 @@
                 }
 
                 const lang = response.headers.get('X-Brief-Language');
+                const trends = decodeTrends(response.headers.get('X-Trends'));
                 if (lang === 'de' || lang === 'en') { currentLanguage = lang; updateLanguageTexts(); }
 
                 const reader = response.body.getReader();
@@ -853,7 +901,7 @@
                         brief += decoder.decode(value, { stream: true });
                         if (!started && brief.trim()) {
                             started = true;
-                            displayBrief('', projectText, milestonesText);
+                            displayBrief('', projectText, milestonesText, trends);
                         }
                         if (started && !renderQueued) { renderQueued = true; requestAnimationFrame(render); }
                     }
@@ -867,8 +915,8 @@
 
                 if (!brief.trim()) throw new Error(currentLanguage === 'de' ? 'Leere Antwort. Bitte nochmal versuchen.' : 'Empty response. Please try again.');
 
-                displayBrief(brief, projectText, milestonesText);
-                saveBriefToHistory(projectText, milestonesText, brief);
+                displayBrief(brief, projectText, milestonesText, trends);
+                saveBriefToHistory(projectText, milestonesText, brief, trends);
             } catch (error) {
                 console.error('[ERROR]', error);
                 showError(error.message);
@@ -877,8 +925,39 @@
             }
         }
 
-        function displayBrief(brief, projectText, milestonesText) {
+        function decodeTrends(header) {
+            if (!header) return [];
+            try {
+                const bytes = Uint8Array.from(atob(header), c => c.charCodeAt(0));
+                const data = JSON.parse(new TextDecoder().decode(bytes));
+                return Array.isArray(data) ? data.slice(0, 6) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function renderTrendBox(trends) {
+            const box = document.getElementById('trendBox');
+            if (!Array.isArray(trends) || !trends.length) {
+                box.classList.remove('active');
+                box.innerHTML = '';
+                return;
+            }
+            const t = translations[currentLanguage];
+            const items = trends.map(tr => {
+                const sources = (tr.s || [])
+                    .filter(q => typeof q.u === 'string' && q.u.startsWith('https://'))
+                    .map(q => `<a href="${escapeHtml(q.u)}" target="_blank" rel="noopener noreferrer">${escapeHtml(q.l)}</a>`)
+                    .join(' · ');
+                return `<li><span class="trend-domain">${escapeHtml(tr.d || '')}</span>${escapeHtml(tr.t || '')}${sources ? '<br><small>' + sources + '</small>' : ''}</li>`;
+            }).join('');
+            box.innerHTML = `<h3>${t.trendTitle}</h3><ul>${items}</ul><p class="textarea-hint" style="margin-top:8px">${t.trendNote}</p>`;
+            box.classList.add('active');
+        }
+
+        function displayBrief(brief, projectText, milestonesText, trends) {
             document.getElementById('briefContent').innerHTML = renderMarkdown(brief);
+            renderTrendBox(trends);
 
             const inputDisplay = projectText + (milestonesText ? '\n\n--- MEILENSTEINE ---\n\n' + milestonesText : '');
             document.getElementById('inputDisplayContent').textContent = inputDisplay;
@@ -954,12 +1033,13 @@
             window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(brief)}`;
         }
 
-        function saveBriefToHistory(projectText, milestonesText, brief) {
+        function saveBriefToHistory(projectText, milestonesText, brief, trends) {
             briefHistory.unshift({
                 projectInput: projectText,
                 milestonesInput: milestonesText,
                 displayText: projectText.substring(0, 50) + (projectText.length > 50 ? '...' : ''),
                 brief: brief,
+                trends: Array.isArray(trends) ? trends : [],
                 timestamp: new Date().toLocaleString(currentLanguage)
             });
             briefHistory = briefHistory.slice(0, 5);
@@ -997,7 +1077,7 @@
         function loadBriefFromHistory(index) {
             const item = briefHistory[index];
             if (!item) return;
-            displayBrief(item.brief, item.projectInput, item.milestonesInput);
+            displayBrief(item.brief, item.projectInput, item.milestonesInput, item.trends || []);
             document.getElementById('briefTimestamp').textContent = item.timestamp;
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }

@@ -1,14 +1,21 @@
 /**
  * generate-brief.mjs
  * Netlify Function (v2) – Creative Brief Generation
- * VERSION 4.0 – LEO Framework (Listen. Elevate. Own.)
- * Claude API (Anthropic) | Streaming | Auto-Language | Marcel Haupt Method
+ * VERSION 4.2 – LEO Framework (Listen. Elevate. Own.)
+ * Claude API (Anthropic) | Streaming | Auto-Language | Trend-Radar | Marcel Haupt Method
+ *
+ * Trend-Radar: wird live aus dem LEO-Repo gelesen (trends/trend-layer.mjs),
+ * Fallback ist trends/trends-snapshot.mjs.
  *
  * Env-Variablen (Netlify → Site configuration → Environment variables):
  *   ANTHROPIC_API_KEY   Pflicht
  *   CLAUDE_MODEL        optional, Standard: claude-sonnet-5
  *                       schneller/günstiger: claude-haiku-4-5-20251001
+ *   RESEND_API_KEY      optional, für die Warn-Mail bei leerem Guthaben
+ *   ALERT_EMAIL         optional, deine Mailadresse (= die deines Resend-Kontos)
  */
+
+import { loadSignals, matchTrends, buildTrendBlock, trendHeader } from '../../trends/trend-layer.mjs';
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const DEFAULT_MODEL = 'claude-sonnet-5';
@@ -18,6 +25,50 @@ const MAX_MILESTONE_CHARS = 3000;
 
 const jsonHeaders = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const json = (status, obj) => new Response(JSON.stringify(obj), { status, headers: jsonHeaders });
+
+// ─────────────────────────────────────────────
+// WARN-MAIL AN MARCEL (Guthaben leer / Schlüssel ungültig)
+// ─────────────────────────────────────────────
+const ALERT_COOLDOWN_MS = 6 * 60 * 60 * 1000; // max. eine Mail pro 6 h und Art (solange die Function warm ist)
+const lastAlert = {};
+
+async function notifyOwner(kind, detail) {
+  const resendKey = process.env.RESEND_API_KEY;
+  const to = process.env.ALERT_EMAIL;
+  if (!resendKey || !to) return;
+
+  const now = Date.now();
+  if (lastAlert[kind] && now - lastAlert[kind] < ALERT_COOLDOWN_MS) return;
+  lastAlert[kind] = now;
+
+  const texts = {
+    credits: {
+      subject: '🍺 Bierdeckel: Claude-Guthaben ist leer',
+      text: 'Die Bierdeckel-App kann gerade keine Briefs mehr erstellen, weil das Guthaben bei Anthropic aufgebraucht ist.\n\nAufladen: https://platform.claude.com → Billing\n\nDanach läuft die App sofort wieder, ohne neues Deploy.'
+    },
+    auth: {
+      subject: '🍺 Bierdeckel: Claude-Schlüssel funktioniert nicht',
+      text: 'Die Bierdeckel-App kommt nicht mehr bei Claude rein. Der Schlüssel (ANTHROPIC_API_KEY) ist ungültig, gelöscht oder falsch eingetragen.\n\nNeuen Schlüssel: https://platform.claude.com → API Keys\nDann bei Netlify unter Environment variables ersetzen und neu deployen.'
+    }
+  };
+  const t = texts[kind];
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: 'Bierdeckel App <onboarding@resend.dev>',
+        to: [to],
+        subject: t.subject,
+        text: `${t.text}\n\nZeitpunkt: ${new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' })}\nTechnische Info: ${String(detail).slice(0, 300)}`
+      })
+    });
+    if (!res.ok) console.error('[Warn-Mail] Resend', res.status, await res.text().catch(() => ''));
+  } catch (err) {
+    console.error('[Warn-Mail]', err);
+  }
+}
 
 export default async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'Method Not Allowed' });
@@ -37,9 +88,21 @@ export default async (req) => {
   }
 
   const language = detectLanguage(projectText + ' ' + milestonesText);
-  const systemPrompt = language === 'de'
+  const basePrompt = language === 'de'
     ? buildGermanSystemPrompt(milestonesText)
     : buildEnglishSystemPrompt(milestonesText);
+
+  // Trend-Radar: passende Signale zum Projekt suchen und LEO mitgeben
+  let trendMatches = [];
+  let trendBlock = '';
+  try {
+    const radar = await loadSignals();
+    trendMatches = matchTrends(radar.signals, projectText + ' ' + milestonesText);
+    trendBlock = buildTrendBlock(trendMatches, language, radar.stand);
+  } catch (err) {
+    console.error('[Trend-Radar]', err);
+  }
+  const systemPrompt = trendBlock ? `${basePrompt}\n\n${trendBlock}` : basePrompt;
   const userPrompt = language === 'de'
     ? `Erstelle einen Creative Brief für folgendes Projekt:\n\n${projectText}`
     : `Create a Creative Brief for the following project:\n\n${projectText}`;
@@ -71,6 +134,18 @@ export default async (req) => {
   if (!upstream.ok || !upstream.body) {
     const detail = await upstream.text().catch(() => '');
     console.error('[Claude API]', upstream.status, detail);
+
+    const outOfCredits = /credit balance/i.test(detail);
+    const badKey = upstream.status === 401 || upstream.status === 403;
+    if (outOfCredits || badKey) {
+      await notifyOwner(outOfCredits ? 'credits' : 'auth', `${upstream.status} ${detail}`);
+      return json(503, {
+        error: language === 'de'
+          ? 'Der Bierdeckel macht gerade eine kurze Pause. Versuch es bitte später nochmal.'
+          : 'The beer mat is taking a short break. Please try again later.'
+      });
+    }
+
     const msg = upstream.status === 529 || upstream.status === 429
       ? 'Claude ist gerade ausgelastet. Versuch es in einer Minute nochmal.'
       : `Claude API Fehler ${upstream.status}`;
@@ -123,7 +198,8 @@ export default async (req) => {
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
       'Cache-Control': 'no-store',
-      'X-Brief-Language': language
+      'X-Brief-Language': language,
+      ...(trendMatches.length ? { 'X-Trends': trendHeader(trendMatches) } : {})
     }
   });
 };
@@ -203,6 +279,7 @@ Beginne mit "Was wäre, wenn..." – präzise, mutig, kein Warm-up. Direkt in de
 
 **Zielgruppe (wirklich):** Nicht demographisch – emotional. Was bewegt sie? Was nervt sie? Was schicken sie im Group-Chat?
 **Kultureller Kontext:** In welchem Moment, welcher Stimmung trifft dieser Content auf sie?
+**Trend-Signale:** 1–3 Signale aus dem Trend-Radar unten, je mit Namen, Quelle in Klammern und einem Satz, warum es hier passt. Passt keins: „Kein Signal aus dem Radar passt – bewusst zeitlos.“
 **Die unbequeme Wahrheit:** Was will niemand laut sagen, aber alle fühlen?
 **GET / WHO / TO / BY:**
 - GET: Was soll konkret erreicht werden?
@@ -318,6 +395,7 @@ Start with "What if..." – precise, bold, no warm-up. Straight to the core.
 
 **Target Audience (for real):** Not demographic – emotional. What moves them? What annoys them? What do they send in group chats?
 **Cultural Context:** In what moment, what mood does this content meet them?
+**Trend Signals:** 1–3 signals from the trend radar below, each with its name, source in brackets and one sentence on why it fits. If none fits: "No radar signal fits – deliberately timeless."
 **The uncomfortable truth:** What does no one say out loud but everyone feels?
 **GET / WHO / TO / BY:**
 - GET: What should be concretely achieved?
