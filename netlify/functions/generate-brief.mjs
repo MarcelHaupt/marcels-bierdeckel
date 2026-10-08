@@ -1,7 +1,7 @@
 /**
  * generate-brief.mjs
  * Netlify Function (v2) – Creative Brief Generation
- * VERSION 4.2 – LEO Framework (Listen. Elevate. Own.)
+ * VERSION 4.3 – LEO Framework (Listen. Elevate. Own.)
  * Claude API (Anthropic) | Streaming | Auto-Language | Trend-Radar | Marcel Haupt Method
  *
  * Trend-Radar: wird live aus dem LEO-Repo gelesen (trends/trend-layer.mjs),
@@ -19,7 +19,8 @@ import { loadSignals, matchTrends, buildTrendBlock, trendHeader } from '../../tr
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const DEFAULT_MODEL = 'claude-sonnet-5';
-const MAX_TOKENS = 6000;
+// Bierdeckel-Länge: rund 700 Wörter. Das Limit ist nur die Notbremse, damit nichts über 60 s läuft.
+const MAX_TOKENS = 3000;
 const MAX_PROJECT_CHARS = 8000;
 const MAX_MILESTONE_CHARS = 3000;
 
@@ -208,12 +209,14 @@ export default async (req) => {
 // LANGUAGE DETECTION (unverändert aus v3)
 // ─────────────────────────────────────────────
 function detectLanguage(text) {
-  const deWords = ['und','der','die','das','ein','eine','ich','wir','mein','sein','für','mit','von','zu','in','auf','ist','haben','werden','podcast','kampagne','marketing','brand','strategie','authentisch','creator','film','video','app','design','website','projekt','idee','kommunikation','zielgruppe','inhalt'];
-  const enWords = ['and','the','a','an','i','we','my','your','is','are','have','has','for','with','of','to','in','at','on','will','can','should','campaign','marketing','brand','strategy','luxury','sustainable','product','experience','design','platform','website','project','content','social','media','audience','goal','target'];
+  // Nur eindeutig deutsche Wörter (keine Wörter, die es auch im Englischen gibt, z. B. „will“, „in“, „design“)
+  const deWords = ['und','der','die','das','ein','eine','einen','ich','wir','uns','unser','unsere','mein','meine','sein','für','mit','von','zu','zum','zur','im','auf','ist','sind','haben','werden','wollen','möchten','soll','sollen','nicht','auch','mehr','über','bei','oder','aber','wie','kampagne','strategie','authentisch','projekt','idee','kommunikation','zielgruppe','inhalt','verein','marke'];
+  const enWords = ['and','the','a','i','we','our','my','your','is','are','have','has','for','with','of','to','at','on','can','should','would','want','this','that','but','or','how','campaign','strategy','luxury','sustainable','product','experience','platform','project','content','audience','goal','target','brand'];
   const lower = text.toLowerCase();
   let de = 0, en = 0;
   deWords.forEach(w => { de += (lower.match(new RegExp(`\\b${w}\\b`, 'g')) || []).length; });
   enWords.forEach(w => { en += (lower.match(new RegExp(`\\b${w}\\b`, 'g')) || []).length; });
+  de += (lower.match(/[äöüß]/g) || []).length; // Umlaute sind ein starkes Deutsch-Signal
   return de >= en ? 'de' : 'en';
 }
 
@@ -287,7 +290,7 @@ Beginne mit "Was wäre, wenn..." – präzise, mutig, kein Warm-up. Direkt in de
 - TO: Welcher konkrete Benefit?
 - BY: Welche Kanäle, Formate, Mechaniken?
 
-**Aktive Prinzipien in diesem Block:** [nenne P-Nummern + kurzer Grund]
+**Aktive Prinzipien:** [eine Zeile: P-Nummern + je drei, vier Wörter Grund]
 
 ---
 
@@ -302,8 +305,8 @@ Beginne mit "Was wäre, wenn..." – präzise, mutig, kein Warm-up. Direkt in de
 - Instagram: [konkrete Mechanik]
 - LinkedIn: [falls relevant]
 **Das Drama:** Wo ist die Spannung, der Cliffhanger, der Reason-to-Return?
-**Content-Formate (mind. 3):** Je Format: Name, Beschreibung, Plattform, Kadenz, Reason-to-Return.
-**Aktive Prinzipien in diesem Block:** [nenne P-Nummern + kurzer Grund]
+**Content-Formate (genau 3):** Je Format eine Zeile: Name – was passiert – Plattform – Kadenz – Reason-to-Return.
+**Aktive Prinzipien:** [eine Zeile: P-Nummern + je drei, vier Wörter Grund]
 **Flags:** Wenn Ansätze gegen Prinzipien verstoßen, benenne es klar.
 
 ---
@@ -314,13 +317,14 @@ Beginne mit "Was wäre, wenn..." – präzise, mutig, kein Warm-up. Direkt in de
 **Dein unverwechselbares Asset:** Was kann nur du erzählen? Was ist der Beweis deiner Authentizität?
 **Claim / Leitidee:** Der übergeordnete kreative Gedanke, der alle Inhalte zusammenhält.
 **Community-Trigger:** Wie lädt dieser Content zum Remixen, Antworten, Weiterleiten ein? Was passiert NACH dem Post?
-**Next Steps:** 3–5 konkrete To-Dos für die ersten 14 Tage.
+**Next Steps:** 3 konkrete To-Dos für die ersten 14 Tage, je eine Zeile.
 **Meilensteine:** Zeitplan-Ankerpunkte für die Umsetzung.
-**Aktive Prinzipien in diesem Block:** [nenne P-Nummern + kurzer Grund]
+**Aktive Prinzipien:** [eine Zeile: P-Nummern + je drei, vier Wörter Grund]
 
 ---
 
 REGELN:
+- BIERDECKEL-LÄNGE: Der ganze Brief hat höchstens 700 Wörter. Jedes Feld ein bis zwei Sätze, Listenpunkte je eine Zeile. Lieber eine scharfe Idee als fünf halbe. Wenn du kürzen musst, kürze in LISTEN und OWN, nicht in ELEVATE.
 - Sei radikal konkret – keine AI-Platitüden, kein Marketing-Sprech
 - Benenne in jedem Block explizit, welche Prinzipien aktiv sind (z.B. "P06 BTS-First aktiv: ...")
 - Flagge Verstöße gegen Prinzipien direkt im Output
@@ -403,7 +407,7 @@ Start with "What if..." – precise, bold, no warm-up. Straight to the core.
 - TO: What concrete benefit?
 - BY: Which channels, formats, mechanics?
 
-**Active principles in this block:** [name P-numbers + brief reason]
+**Active principles:** [one line: P-numbers + three or four words of reason each]
 
 ---
 
@@ -418,8 +422,8 @@ Start with "What if..." – precise, bold, no warm-up. Straight to the core.
 - Instagram: [specific mechanic]
 - LinkedIn: [if relevant]
 **The Drama:** Where is the tension, the cliffhanger, the reason-to-return?
-**Content Formats (min. 3):** Per format: name, description, platform, cadence, reason-to-return.
-**Active principles in this block:** [name P-numbers + brief reason]
+**Content Formats (exactly 3):** One line per format: name – what happens – platform – cadence – reason-to-return.
+**Active principles:** [one line: P-numbers + three or four words of reason each]
 **Flags:** If any approaches violate principles, name it clearly.
 
 ---
@@ -430,13 +434,14 @@ Start with "What if..." – precise, bold, no warm-up. Straight to the core.
 **Your unmistakable asset:** What can only you tell? What proves your authenticity?
 **Claim / Lead Idea:** The overarching creative thought tying all content together.
 **Community Trigger:** How does this content invite remixing, responding, forwarding? What happens AFTER the post?
-**Next Steps:** 3–5 concrete to-dos for the first 14 days.
+**Next Steps:** 3 concrete to-dos for the first 14 days, one line each.
 **Milestones:** Timeline anchors for implementation.
-**Active principles in this block:** [name P-numbers + brief reason]
+**Active principles:** [one line: P-numbers + three or four words of reason each]
 
 ---
 
 RULES:
+- BEER-MAT LENGTH: The whole brief has at most 700 words. Each field one or two sentences, list items one line each. One sharp idea beats five half ones. If you need to cut, cut in LISTEN and OWN, not in ELEVATE.
 - Be radically concrete – no AI platitudes, no marketing speak
 - Name explicitly in each block which principles are active (e.g. "P06 BTS-First active: ...")
 - Flag violations against principles directly in the output
