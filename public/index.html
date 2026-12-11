@@ -575,11 +575,11 @@
         <!-- HEADER -->
         <header>
             <h1>Creative Brief</h1>
-            <p class="subtitle" id="subtitle">Dein Creative Brief – erstellt mithilfe von Marcels Prozess.</p>
+            <p class="subtitle" id="subtitle">Dein Creative Brief, gebaut nach Marcels Methode.</p>
             
             <div class="intro-text" id="introText">
-                💡 <strong>Dein kreativer Sparringspartner</strong><br>
-                Gedankenchaos? Grobe Idee? Ich helfe dir, deine Gedanken zu sortieren und mit smarten Input in eine klare Strategie zu verwandeln.
+                💡 <strong>Dein Sparringspartner</strong><br>
+                Gedankenchaos? Grobe Idee? Schreib alles rein, so wie es dir einfällt. Raus kommt ein Brief, mit dem du direkt loslegen kannst.
             </div>
 
             <div class="privacy-note" id="privacyNote">
@@ -595,18 +595,18 @@
                 <textarea 
                     id="projectInput"
                     maxlength="8000"
-                    placeholder="Schreibe hier alles über dein Projekt auf. Je mehr Details, desto besser wird der Brief...">
+                    placeholder="Alles rein: worum es geht, für wen, warum jetzt, was schon da ist. Je mehr Details, desto schärfer der Brief.">
                 </textarea>
-                <p class="textarea-hint" id="projectHint">💡 Tipps: Was ist das Projekt? Wer ist die Zielgruppe? Was sind die Ziele?</p>
+                <p class="textarea-hint" id="projectHint">💡 Worum geht es? Für wen? Was soll am Ende passiert sein?</p>
 
-                <label id="milestonesLabel">Meilensteine & Next Steps (optional):</label>
+                <label id="milestonesLabel">Meilensteine und Termine (optional):</label>
                 
                 <textarea 
                     id="milestonesInput"
                     maxlength="3000"
-                    placeholder="Optional: Wünsche, konkrete Timings, Schulterblicke, Meilensteine...">
+                    placeholder="Zum Beispiel: Start im Januar, Event am 14. März, Abgabe Ende April.">
                 </textarea>
-                <p class="textarea-hint" id="milestonesHint">💡 Dies hilft, den Brief noch präziser auf deine Bedürfnisse abzustimmen.</p>
+                <p class="textarea-hint" id="milestonesHint">💡 Mit Terminen wird der Plan im Brief konkret.</p>
 
                 <div class="button-group">
                     <button class="btn-primary" onclick="generateBrief()">
@@ -619,7 +619,7 @@
         <!-- LOADING STATE -->
         <section id="loadingSection">
             <div class="spinner"></div>
-            <p class="loading-text" id="loadingText">Dein Brief wird gerade erstellt...</p>
+            <p class="loading-text" id="loadingText">LEO schreibt deinen Brief. Das dauert etwa eine halbe Minute.</p>
         </section>
 
         <!-- ERROR STATE -->
@@ -689,17 +689,17 @@
 
         const translations = {
             de: {
-                subtitle: 'Dein Creative Brief – erstellt mithilfe von Marcels Prozess.',
-                introText: '💡 <strong>Dein kreativer Sparringspartner</strong><br>Gedankenchaos? Grobe Idee? Ich helfe dir, deine Gedanken zu sortieren und mit smarten Input in eine klare Strategie zu verwandeln.',
+                subtitle: 'Dein Creative Brief, gebaut nach Marcels Methode.',
+                introText: '💡 <strong>Dein Sparringspartner</strong><br>Gedankenchaos? Grobe Idee? Schreib alles rein, so wie es dir einfällt. Raus kommt ein Brief, mit dem du direkt loslegen kannst.',
                 privacyNote: '🔒 Für den Brief geht dein Text an die KI von Anthropic (Claude). Auf diesem Server wird nichts gespeichert. Deine letzten Briefs liegen nur hier in deinem Browser.',
                 projectLabel: 'Dein Projekt in einer Box:',
-                projectHint: '💡 Tipps: Was ist das Projekt? Wer ist die Zielgruppe? Was sind die Ziele?',
-                milestonesLabel: 'Meilensteine & Next Steps (optional):',
-                milestonesHint: '💡 Dies hilft, den Brief noch präziser auf deine Bedürfnisse abzustimmen.',
-                placeholder: 'Schreibe hier alles über dein Projekt auf. Je mehr Details, desto besser wird der Brief...',
-                milestonesPlaceholder: 'Optional: Wünsche, konkrete Timings, Schulterblicke, Meilensteine...',
+                projectHint: '💡 Worum geht es? Für wen? Was soll am Ende passiert sein?',
+                milestonesLabel: 'Meilensteine und Termine (optional):',
+                milestonesHint: '💡 Mit Terminen wird der Plan im Brief konkret.',
+                placeholder: 'Alles rein: worum es geht, für wen, warum jetzt, was schon da ist. Je mehr Details, desto schärfer der Brief.',
+                milestonesPlaceholder: 'Zum Beispiel: Start im Januar, Event am 14. März, Abgabe Ende April.',
                 btnText: '✨ Brief erstellen',
-                loadingText: 'Dein Brief wird gerade erstellt...',
+                loadingText: 'LEO schreibt deinen Brief. Das dauert etwa eine halbe Minute.',
                 errorTitle: 'Fehler',
                 errorBackBtn: '← Zurück',
                 resultsTitle: 'Dein Creative Brief',
@@ -709,23 +709,23 @@
                 emailBtn: '📧 Email',
                 newBtn: '+ Neuer Brief',
                 recentTitle: '📚 Deine letzten Briefs',
-                copiedMsg: 'Brief in Zwischenablage kopiert! ✅',
+                copiedMsg: 'Brief kopiert. ✅',
                 viewBtn: 'Anzeigen',
                 trendTitle: '📡 Trend-Radar für dieses Projekt',
                 trendNote: 'Diese Signale hat LEO als Kontext bekommen. Genutzt werden nur die, die passen.'
             },
             en: {
-                subtitle: 'Your Creative Brief using the Marcel Haupt Method',
-                introText: '💡 <strong>Your Creative Sparring Partner</strong><br>Thought chaos? Rough idea? I help you sort your thoughts and turn them into a clear strategy with smart input.',
+                subtitle: 'Your creative brief, built with Marcel Haupt’s method.',
+                introText: '💡 <strong>Your sparring partner</strong><br>Messy thoughts? Rough idea? Write it all down the way it comes. You get a brief you can start working with right away.',
                 privacyNote: '🔒 To write the brief, your text is sent to Anthropic’s AI (Claude). Nothing is stored on this server. Your recent briefs stay in this browser only.',
                 projectLabel: 'Your Project in One Box:',
-                projectHint: '💡 Tips: What is the project? Who is your audience? What are the goals?',
-                milestonesLabel: 'Milestones & Next Steps (optional):',
-                milestonesHint: '💡 This helps make the brief even more tailored to your needs.',
-                placeholder: 'Write everything about your project here. The more details, the better the brief...',
-                milestonesPlaceholder: 'Optional: Wishes, specific timings, shoulder glances, milestones...',
+                projectHint: '💡 What is it about? For whom? What should have happened at the end?',
+                milestonesLabel: 'Milestones and dates (optional):',
+                milestonesHint: '💡 With dates, the plan in the brief gets concrete.',
+                placeholder: 'Put it all in: what it is, who it is for, why now, what already exists. The more detail, the sharper the brief.',
+                milestonesPlaceholder: 'For example: launch in January, event on 14 March, deadline end of April.',
                 btnText: '✨ Generate Brief',
-                loadingText: 'Creating your brief...',
+                loadingText: 'LEO is writing your brief. This takes about half a minute.',
                 errorTitle: 'Error',
                 errorBackBtn: '← Back',
                 resultsTitle: 'Your Creative Brief',
@@ -735,7 +735,7 @@
                 emailBtn: '📧 Email',
                 newBtn: '+ New Brief',
                 recentTitle: '📚 Your Recent Briefs',
-                copiedMsg: 'Brief copied to clipboard! ✅',
+                copiedMsg: 'Brief copied. ✅',
                 viewBtn: 'View',
                 trendTitle: '📡 Trend radar for this project',
                 trendNote: 'LEO received these signals as context and only uses the ones that fit.'
@@ -859,8 +859,8 @@
 
             if (!projectText) {
                 showError(currentLanguage === 'de'
-                    ? 'Bitte beschreibe dein Projekt zuerst!'
-                    : 'Please describe your project first!');
+                    ? 'Erst das Projekt beschreiben, dann geht’s los.'
+                    : 'Describe your project first.');
                 return;
             }
 
@@ -883,7 +883,7 @@
                 });
 
                 if (!response.ok || !response.body) {
-                    let msg = 'API Error ' + response.status;
+                    let msg = (currentLanguage === 'de' ? 'Fehler ' : 'Error ') + response.status;
                     try { const data = await response.json(); if (data.error) msg = data.error; } catch (e) {}
                     throw new Error(msg);
                 }
@@ -909,11 +909,11 @@
                     // Verbindung abgebrochen (z.B. Zeitlimit) – Teil-Brief behalten
                     if (!brief.trim()) throw streamErr;
                     brief += currentLanguage === 'de'
-                        ? '\n\n*[Verbindung abgebrochen – Brief ist unvollständig.]*'
-                        : '\n\n*[Connection lost – brief is incomplete.]*';
+                        ? '\n\n*[Verbindung abgebrochen. Der Brief ist unvollständig.]*'
+                        : '\n\n*[Connection lost. The brief is incomplete.]*';
                 }
 
-                if (!brief.trim()) throw new Error(currentLanguage === 'de' ? 'Leere Antwort. Bitte nochmal versuchen.' : 'Empty response. Please try again.');
+                if (!brief.trim()) throw new Error(currentLanguage === 'de' ? 'Da kam nichts zurück. Versuch es bitte nochmal.' : 'Nothing came back. Please try again.');
 
                 displayBrief(brief, projectText, milestonesText, trends);
                 saveBriefToHistory(projectText, milestonesText, brief, trends);
