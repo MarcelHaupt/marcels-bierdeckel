@@ -913,6 +913,16 @@
                         : '\n\n*[Connection lost. The brief is incomplete.]*';
                 }
 
+                // Endzeichen da = Brief vollständig. Fehlt es, hat der Server mittendrin aufgehört (Zeitlimit).
+                const END_MARK = '\u2063';
+                if (brief.includes(END_MARK)) {
+                    brief = brief.split(END_MARK).join('');
+                } else if (brief.trim() && !brief.includes('*[')) {
+                    brief += currentLanguage === 'de'
+                        ? '\n\n*[Der Brief ist unvollständig, die Zeit war zu knapp. Versuch es bitte nochmal, gern mit etwas kürzerem Text.]*'
+                        : '\n\n*[The brief is incomplete, time ran out. Please try again, ideally with a shorter text.]*';
+                }
+
                 if (!brief.trim()) throw new Error(currentLanguage === 'de' ? 'Da kam nichts zurück. Versuch es bitte nochmal.' : 'Nothing came back. Please try again.');
 
                 displayBrief(brief, projectText, milestonesText, trends);
