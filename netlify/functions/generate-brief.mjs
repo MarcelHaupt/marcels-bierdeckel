@@ -1,7 +1,7 @@
 /**
  * generate-brief.mjs
  * Netlify Function (v2) – Creative Brief Generation
- * VERSION 4.3 – LEO Framework (Listen. Elevate. Own.)
+ * VERSION 4.4 – LEO Framework (Listen. Elevate. Own.)
  * Claude API (Anthropic) | Streaming | Auto-Language | Trend-Radar | Marcel Haupt Method
  *
  * Trend-Radar: wird live aus dem LEO-Repo gelesen (trends/trend-layer.mjs),
@@ -129,7 +129,7 @@ export default async (req) => {
     });
   } catch (err) {
     console.error('[Claude API] Netzwerkfehler', err);
-    return json(502, { error: 'Claude API nicht erreichbar.' });
+    return json(502, { error: language === 'de' ? 'Claude ist gerade nicht erreichbar. Versuch es gleich nochmal.' : 'Claude cannot be reached right now. Please try again shortly.' });
   }
 
   if (!upstream.ok || !upstream.body) {
@@ -147,9 +147,10 @@ export default async (req) => {
       });
     }
 
-    const msg = upstream.status === 529 || upstream.status === 429
-      ? 'Claude ist gerade ausgelastet. Versuch es in einer Minute nochmal.'
-      : `Claude API Fehler ${upstream.status}`;
+    const busy = upstream.status === 529 || upstream.status === 429;
+    const msg = language === 'de'
+      ? (busy ? 'Claude ist gerade ausgelastet. Versuch es in einer Minute nochmal.' : `Da ist etwas schiefgelaufen (Fehler ${upstream.status}). Versuch es bitte nochmal.`)
+      : (busy ? 'Claude is busy right now. Please try again in a minute.' : `Something went wrong (error ${upstream.status}). Please try again.`);
     return json(502, { error: msg });
   }
 
@@ -176,12 +177,12 @@ export default async (req) => {
               controller.enqueue(encoder.encode(data.delta.text));
             } else if (data.type === 'message_delta' && data.delta?.stop_reason === 'max_tokens') {
               controller.enqueue(encoder.encode(language === 'de'
-                ? '\n\n*[Brief wurde wegen Längenlimit abgeschnitten.]*'
+                ? '\n\n*[Der Brief wurde wegen des Längenlimits abgeschnitten.]*'
                 : '\n\n*[Brief was cut off due to length limit.]*'));
             } else if (data.type === 'error') {
               console.error('[Claude stream error]', data.error);
               controller.enqueue(encoder.encode(language === 'de'
-                ? '\n\n*[Fehler beim Generieren. Bitte nochmal versuchen.]*'
+                ? '\n\n*[Beim Schreiben ist ein Fehler passiert. Versuch es bitte nochmal.]*'
                 : '\n\n*[Generation error. Please try again.]*'));
             }
           }
@@ -200,13 +201,13 @@ export default async (req) => {
       'Content-Type': 'text/plain; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Brief-Language': language,
-      ...(trendMatches.length ? { 'X-Trends': trendHeader(trendMatches) } : {})
+      ...(trendMatches.length ? { 'X-Trends': trendHeader(trendMatches, language) } : {})
     }
   });
 };
 
 // ─────────────────────────────────────────────
-// LANGUAGE DETECTION (unverändert aus v3)
+// LANGUAGE DETECTION (v4.3: eindeutige Wortlisten, Umlaute zählen)
 // ─────────────────────────────────────────────
 function detectLanguage(text) {
   // Nur eindeutig deutsche Wörter (keine Wörter, die es auch im Englischen gibt, z. B. „will“, „in“, „design“)
@@ -280,14 +281,14 @@ Beginne mit "Was wäre, wenn..." – präzise, mutig, kein Warm-up. Direkt in de
 ## 👂 L – LISTEN
 *Was ist die echte Wahrheit hinter diesem Projekt?*
 
-**Zielgruppe (wirklich):** Nicht demographisch – emotional. Was bewegt sie? Was nervt sie? Was schicken sie im Group-Chat?
+**Zielgruppe (wirklich):** Nicht Alter und Wohnort, sondern was sie bewegt. Was nervt sie? Was schicken sie im Gruppenchat?
 **Kultureller Kontext:** In welchem Moment, welcher Stimmung trifft dieser Content auf sie?
 **Trend-Signale:** 1–3 Signale aus dem Trend-Radar unten, je mit Namen, Quelle in Klammern und einem Satz, warum es hier passt. Passt keins: „Kein Signal aus dem Radar passt – bewusst zeitlos.“
 **Die unbequeme Wahrheit:** Was will niemand laut sagen, aber alle fühlen?
 **GET / WHO / TO / BY:**
 - GET: Was soll konkret erreicht werden?
 - WHO: Wer ist die Zielgruppe (emotional)?
-- TO: Welcher konkrete Benefit?
+- TO: Welcher konkrete Nutzen?
 - BY: Welche Kanäle, Formate, Mechaniken?
 
 **Aktive Prinzipien:** [eine Zeile: P-Nummern + je drei, vier Wörter Grund]
@@ -295,26 +296,26 @@ Beginne mit "Was wäre, wenn..." – präzise, mutig, kein Warm-up. Direkt in de
 ---
 
 ## ⚡ E – ELEVATE
-*Das ist der Kern. Hier passiert die Magie. Hier die meiste Tiefe.*
+*Hier entsteht die Idee. Hier gehört die meiste Tiefe hin.*
 
-**Der Moment:** Welcher eine Moment soll dieses Projekt erzeugen? Konkret, viszeral, filmisch beschrieben.
-**Die Kernbotschaft:** Der eine Satz, der alles trägt. Spezifisch, mutig, teilbar.
+**Der Moment:** Welcher eine Moment soll entstehen? Beschreib ihn wie eine Szene: Ort, Zeit, wer ist da, was hört man.
+**Die Kernbotschaft:** Der eine Satz, der alles trägt. Kurz genug, dass man ihn weitersagt.
 **Hook & First Frame:** Was passiert in den ersten 3 Sekunden? Was stoppt den Scroll?
 **Social-First Mechanik je Plattform:**
 - TikTok: [konkrete Mechanik, kein generisches "Reels nutzen"]
 - Instagram: [konkrete Mechanik]
 - LinkedIn: [falls relevant]
-**Das Drama:** Wo ist die Spannung, der Cliffhanger, der Reason-to-Return?
-**Content-Formate (genau 3):** Je Format eine Zeile: Name – was passiert – Plattform – Kadenz – Reason-to-Return.
+**Das Drama:** Wo ist die Spannung? Warum schaut jemand nächste Woche wieder rein?
+**Content-Formate (genau 3):** Je Format eine Zeile: deutscher Name – was passiert – Plattform – Rhythmus – warum man wiederkommt.
 **Aktive Prinzipien:** [eine Zeile: P-Nummern + je drei, vier Wörter Grund]
 **Flags:** Wenn Ansätze gegen Prinzipien verstoßen, benenne es klar.
 
 ---
 
 ## 🏆 O – OWN
-*Deine Narrative. Dein Claim. Unverwechselbar.*
+*Deine Geschichte. Dein Claim. Nicht austauschbar.*
 
-**Dein unverwechselbares Asset:** Was kann nur du erzählen? Was ist der Beweis deiner Authentizität?
+**Was nur ihr erzählen könnt:** Welche Person, welcher Ort, welche Geschichte gehört nur euch? Woran sieht man, dass es echt ist?
 **Claim / Leitidee:** Der übergeordnete kreative Gedanke, der alle Inhalte zusammenhält.
 **Community-Trigger:** Wie lädt dieser Content zum Remixen, Antworten, Weiterleiten ein? Was passiert NACH dem Post?
 **Next Steps:** 3 konkrete To-Dos für die ersten 14 Tage, je eine Zeile.
@@ -325,13 +326,23 @@ Beginne mit "Was wäre, wenn..." – präzise, mutig, kein Warm-up. Direkt in de
 
 REGELN:
 - BIERDECKEL-LÄNGE: Der ganze Brief hat höchstens 700 Wörter. Jedes Feld ein bis zwei Sätze, Listenpunkte je eine Zeile. Lieber eine scharfe Idee als fünf halbe. Wenn du kürzen musst, kürze in LISTEN und OWN, nicht in ELEVATE.
-- Sei radikal konkret – keine AI-Platitüden, kein Marketing-Sprech
-- Benenne in jedem Block explizit, welche Prinzipien aktiv sind (z.B. "P06 BTS-First aktiv: ...")
+- Benenne in jedem Block, welche Prinzipien aktiv sind: Nummer plus deutscher Kurzgrund (z. B. „P06: erst das Training zeigen, dann den Kurs“)
 - Flagge Verstöße gegen Prinzipien direkt im Output
 - Elevate ist der Schwerpunkt – hier die meiste Energie und Tiefe
 - Denke immer: Was passiert NACH dem Post?
 - Lo-fi, menschlich, ehrlich schlägt Hochglanz (P01, P25)
 - KEINE Referenzquellen oder Zitationen in eckigen Klammern
+- Wer gefilmt wird, wird vorher gefragt. Bei Kindern fragen die Eltern zu. Keine Überrumpelung vor der Kamera.
+
+SPRACHE (der Brief muss nach Marcel klingen, nicht nach Agentur oder KI):
+- Direkt, mit Haltung, Du-Ansprache. Sag, was Sache ist, und begründe es.
+- Rhythmus: ein längerer Satz für den Zusammenhang, danach ein oder zwei kurze Sätze, die den Punkt setzen.
+- Konkret statt abstrakt: Ort, Uhrzeit, Person, Gegenstand, Zahl aus dem Projekt. Nie „ein besonderer Moment“, sondern welcher.
+- Keine Marketingfloskeln, keine künstliche Begeisterung, keine leeren Adjektive. Tabu: einzigartig, innovativ, ganzheitlich, Mehrwert, Synergie, nächstes Level, Magie, kraftvoll, authentisch, Leidenschaft, emotional aufladen, Storytelling, das berührt.
+- Deutsch statt Denglisch: Formate und Mechaniken bekommen deutsche Namen. Englisch nur für Plattform-Begriffe wie Reel, Story, Hook, Creator.
+- Gedankenstriche nur in Listen, nicht mitten im Satz. Keine Schachtelsätze.
+- Nichts erfinden: keine Zahlen, Ranglisten, Studien, Zitate oder Markenbeispiele, die nicht im Projekttext oder im Trend-Radar stehen.
+- Jeder Satz muss sich laut vorlesen lassen. Klingt einer nach Broschüre, schreib ihn neu.
 ${milestonesPart}
 
 Antworte IMMER mit diesem Format. Keine Abweichungen.`;
@@ -397,7 +408,7 @@ Start with "What if..." – precise, bold, no warm-up. Straight to the core.
 ## 👂 L – LISTEN
 *What is the real truth behind this project?*
 
-**Target Audience (for real):** Not demographic – emotional. What moves them? What annoys them? What do they send in group chats?
+**Target Audience (for real):** Not age and postcode, but what moves them. What annoys them? What do they send in group chats?
 **Cultural Context:** In what moment, what mood does this content meet them?
 **Trend Signals:** 1–3 signals from the trend radar below, each with its name, source in brackets and one sentence on why it fits. If none fits: "No radar signal fits – deliberately timeless."
 **The uncomfortable truth:** What does no one say out loud but everyone feels?
@@ -412,26 +423,26 @@ Start with "What if..." – precise, bold, no warm-up. Straight to the core.
 ---
 
 ## ⚡ E – ELEVATE
-*This is the core. This is where the magic happens. Most depth here.*
+*This is where the idea is made. Most depth goes here.*
 
-**The Moment:** What single moment should this project create? Described concretely, viscerally, cinematically.
-**Core Message:** The one sentence that carries everything. Specific, bold, shareable.
+**The Moment:** What single moment should this create? Describe it like a scene: place, time, who is there, what you hear.
+**Core Message:** The one sentence that carries everything. Short enough to pass on.
 **Hook & First Frame:** What happens in the first 3 seconds? What stops the scroll?
 **Social-First Mechanic per Platform:**
 - TikTok: [specific mechanic, not generic "use Reels"]
 - Instagram: [specific mechanic]
 - LinkedIn: [if relevant]
-**The Drama:** Where is the tension, the cliffhanger, the reason-to-return?
-**Content Formats (exactly 3):** One line per format: name – what happens – platform – cadence – reason-to-return.
+**The Drama:** Where is the tension? Why does someone come back next week?
+**Content Formats (exactly 3):** One line per format: name – what happens – platform – rhythm – why people come back.
 **Active principles:** [one line: P-numbers + three or four words of reason each]
 **Flags:** If any approaches violate principles, name it clearly.
 
 ---
 
 ## 🏆 O – OWN
-*Your narrative. Your claim. Unmistakable.*
+*Your story. Your claim. Not interchangeable.*
 
-**Your unmistakable asset:** What can only you tell? What proves your authenticity?
+**What only you can tell:** Which person, place or story belongs only to you? How can people tell it is real?
 **Claim / Lead Idea:** The overarching creative thought tying all content together.
 **Community Trigger:** How does this content invite remixing, responding, forwarding? What happens AFTER the post?
 **Next Steps:** 3 concrete to-dos for the first 14 days, one line each.
@@ -442,13 +453,22 @@ Start with "What if..." – precise, bold, no warm-up. Straight to the core.
 
 RULES:
 - BEER-MAT LENGTH: The whole brief has at most 700 words. Each field one or two sentences, list items one line each. One sharp idea beats five half ones. If you need to cut, cut in LISTEN and OWN, not in ELEVATE.
-- Be radically concrete – no AI platitudes, no marketing speak
-- Name explicitly in each block which principles are active (e.g. "P06 BTS-First active: ...")
+- Name in each block which principles are active: number plus a short plain reason (e.g. "P06: show the training before the course")
 - Flag violations against principles directly in the output
 - Elevate is the focus – most energy and depth here
 - Always think: What happens AFTER the post?
 - Lo-fi, human, honest beats high-gloss (P01, P25)
 - NO reference sources or bracket citations
+- Anyone who is filmed is asked first. For children, the parents agree. No ambushing people on camera.
+
+LANGUAGE (the brief must sound like Marcel, not like an agency or an AI):
+- Direct, with a point of view, addressing the reader as "you". Say what is true and give the reason.
+- Rhythm: one longer sentence for context, then one or two short ones that land the point.
+- Concrete over abstract: place, time, person, object, a number from the project. Never "a special moment", always which one.
+- No marketing phrases, no fake enthusiasm, no empty adjectives. Banned: unique, innovative, holistic, unlock, elevate (except as the LEO step), game-changer, next level, magic, powerful, authentic, passionate, journey, seamless.
+- No dashes in the middle of sentences, only in lists. No stacked clauses.
+- Invent nothing: no numbers, rankings, studies, quotes or brand examples that are not in the project text or the trend radar.
+- Every sentence must work read out loud. If one sounds like a brochure, rewrite it.
 ${milestonesPart}
 
 ALWAYS respond in this format. No deviations.`;
