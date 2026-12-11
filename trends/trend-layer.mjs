@@ -255,13 +255,13 @@ export function buildTrendBlock(matches, language, stand) {
 
   const rules = de
     ? `REGELN FÜR TRENDS:
-- Diese Signale passen nach Stichworten zum Projekt. Nutze 1 bis 3 davon, aber nur, wenn sie das Projekt wirklich schärfer machen.
+- Diese Signale passen nach Stichworten zum Projekt. Nutze 1 bis 2 davon, aber nur, wenn sie das Projekt wirklich schärfer machen.
 - Nenne jedes genutzte Signal beim Namen und setz die Quelle in Klammern dahinter.
 - Bau mindestens ein Signal konkret in ELEVATE ein (Mechanik, Format oder Hook), nicht nur als Erwähnung.
 - Erfinde keine weiteren Trends, Zahlen oder Studien. Nur diese Liste zählt als aktueller Trend-Kontext.
 - Trends sind Kontext, nicht die Idee. Community-Wahrheit (P05) schlägt Trendreport. Wenn ein Signal laut „Finger weg, wenn“ nicht passt, lass es weg und sag kurz warum.`
     : `RULES FOR TRENDS:
-- These signals match the project by keywords. Use 1 to 3 of them, but only if they genuinely sharpen the project.
+- These signals match the project by keywords. Use 1 to 2 of them, but only if they genuinely sharpen the project.
 - Name every signal you use and put its source in brackets.
 - Build at least one signal concretely into ELEVATE (mechanic, format or hook), not just as a mention.
 - Do not invent other trends, numbers or studies. Only this list counts as current trend context.
