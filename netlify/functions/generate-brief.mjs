@@ -1,7 +1,7 @@
 /**
  * generate-brief.mjs
  * Netlify Function (v2) – Creative Brief Generation
- * VERSION 4.5 – LEO Framework (Listen. Elevate. Own.)
+ * VERSION 4.6 – LEO Framework (Listen. Elevate. Own.)
  * Claude API (Anthropic) | Streaming | Auto-Language | Trend-Radar | Marcel Haupt Method
  *
  * Trend-Radar: wird live aus dem LEO-Repo gelesen (trends/trend-layer.mjs),
@@ -19,9 +19,9 @@ import { loadSignals, matchTrends, buildTrendBlock, trendHeader } from '../../tr
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const DEFAULT_MODEL = 'claude-sonnet-5';
-// Bierdeckel-Länge: rund 550 Wörter. Netlify beendet die Function nach etwa 30 Sekunden,
-// Sonnet schreibt deutsch rund 50 Tokens pro Sekunde. Das Limit ist die Notbremse.
-const MAX_TOKENS = 1600;
+// Bierdeckel-Länge: rund 450 Wörter. Netlify beendet die Function nach etwa 30 Sekunden.
+// Gemessen 12/2026: Sonnet schreibt 50 bis 85 Tokens pro Sekunde. 2200 Tokens sind die Notbremse.
+const MAX_TOKENS = 2200;
 // Unsichtbares Endzeichen: Der Browser erkennt daran, dass der Brief vollständig angekommen ist.
 const END_MARK = '\u2063';
 const MAX_PROJECT_CHARS = 8000;
@@ -307,9 +307,9 @@ Beginne mit "Was wäre, wenn..." – präzise, mutig, kein Warm-up. Direkt in de
 **Die Kernbotschaft:** Der eine Satz, der alles trägt. Kurz genug, dass man ihn weitersagt.
 **Hook & First Frame:** Was passiert in den ersten 3 Sekunden? Was stoppt den Scroll?
 **Social-First Mechanik je Plattform:**
-- TikTok: [konkrete Mechanik, kein generisches "Reels nutzen"]
-- Instagram: [konkrete Mechanik]
-- LinkedIn: [falls relevant]
+- [Plattform]: [konkrete Mechanik, kein generisches „Reels nutzen“]
+- [Plattform]: [konkrete Mechanik]
+Nur die zwei Plattformen, die wirklich passen. Andere nicht erwähnen.
 **Das Drama:** Wo ist die Spannung? Warum schaut jemand nächste Woche wieder rein?
 **Content-Formate (genau 3):** Je Format eine Zeile: deutscher Name – was passiert – Plattform – Rhythmus – warum man wiederkommt.
 **Aktive Prinzipien:** [eine Zeile: P-Nummern + je drei, vier Wörter Grund]
@@ -324,13 +324,13 @@ Beginne mit "Was wäre, wenn..." – präzise, mutig, kein Warm-up. Direkt in de
 **Claim / Leitidee:** Der übergeordnete kreative Gedanke, der alle Inhalte zusammenhält.
 **Community-Trigger:** Wie lädt dieser Content zum Remixen, Antworten, Weiterleiten ein? Was passiert NACH dem Post?
 **Next Steps:** 3 konkrete To-Dos für die ersten 14 Tage, je eine Zeile.
-**Meilensteine:** Zeitplan-Ankerpunkte für die Umsetzung.
+**Meilensteine:** Eine Zeile mit den wichtigsten Terminen.
 **Aktive Prinzipien:** [eine Zeile: P-Nummern + je drei, vier Wörter Grund]
 
 ---
 
 REGELN:
-- BIERDECKEL-LÄNGE: Der ganze Brief hat höchstens 550 Wörter. Jedes Feld ein Satz, höchstens zwei. Listenpunkte je eine Zeile. Aktive Prinzipien: höchstens drei pro Zeile. Lieber eine scharfe Idee als fünf halbe. Wenn du kürzen musst, kürze in LISTEN und OWN, nicht in ELEVATE.
+- BIERDECKEL-LÄNGE: Der ganze Brief hat höchstens 450 Wörter. Das ist eine harte Grenze. Jedes Feld ein Satz, höchstens zwei. Listenpunkte je eine Zeile. Aktive Prinzipien: höchstens drei pro Zeile. Lieber eine scharfe Idee als fünf halbe. Wenn du kürzen musst, kürze in LISTEN und OWN, nicht in ELEVATE.
 - Benenne in jedem Block, welche Prinzipien aktiv sind: Nummer plus deutscher Kurzgrund (z. B. „P06: erst das Training zeigen, dann den Kurs“)
 - Flagge Verstöße gegen Prinzipien direkt im Output
 - Elevate ist der Schwerpunkt – hier die meiste Energie und Tiefe
@@ -346,7 +346,7 @@ SPRACHE (der Brief muss nach Marcel klingen, nicht nach Agentur oder KI):
 - Keine Marketingfloskeln, keine künstliche Begeisterung, keine leeren Adjektive. Tabu: einzigartig, innovativ, ganzheitlich, Mehrwert, Synergie, nächstes Level, Magie, kraftvoll, authentisch, Leidenschaft, emotional aufladen, Storytelling, das berührt.
 - Deutsch statt Denglisch: Formate und Mechaniken bekommen deutsche Namen. Englisch nur für Plattform-Begriffe wie Reel, Story, Hook, Creator.
 - Gedankenstriche nur in Listen. Statt „Satz – Nachsatz“ zwei Sätze. Keine Schachtelsätze.
-- Nichts erfinden: keine Zahlen, Ranglisten, Studien, Zitate oder Markenbeispiele, die nicht im Projekttext oder im Trend-Radar stehen. Keine erfundenen Personennamen: schreib Rollen (die Trainerin, der Barista). Brauchst du eine Beispielzahl, setz einen Platzhalter wie [X Kilo].
+- Nichts erfinden: keine Zahlen, Ranglisten, Studien, Zitate oder Markenbeispiele, die nicht im Projekttext oder im Trend-Radar stehen. Keine erfundenen Personennamen: schreib Rollen (die Trainerin, der Barista). Zahlen, Uhrzeiten, Mengen und Dauern, die nicht im Projekttext stehen, nur als Platzhalter: [X Stunden], [X Kilo].
 - Jeder Satz muss sich laut vorlesen lassen. Klingt einer nach Broschüre, schreib ihn neu.
 ${milestonesPart}
 
@@ -434,9 +434,9 @@ Start with "What if..." – precise, bold, no warm-up. Straight to the core.
 **Core Message:** The one sentence that carries everything. Short enough to pass on.
 **Hook & First Frame:** What happens in the first 3 seconds? What stops the scroll?
 **Social-First Mechanic per Platform:**
-- TikTok: [specific mechanic, not generic "use Reels"]
-- Instagram: [specific mechanic]
-- LinkedIn: [if relevant]
+- [Platform]: [specific mechanic, not generic "use Reels"]
+- [Platform]: [specific mechanic]
+Only the two platforms that really fit. Do not mention others.
 **The Drama:** Where is the tension? Why does someone come back next week?
 **Content Formats (exactly 3):** One line per format: name – what happens – platform – rhythm – why people come back.
 **Active principles:** [one line: P-numbers + three or four words of reason each]
@@ -451,13 +451,13 @@ Start with "What if..." – precise, bold, no warm-up. Straight to the core.
 **Claim / Lead Idea:** The overarching creative thought tying all content together.
 **Community Trigger:** How does this content invite remixing, responding, forwarding? What happens AFTER the post?
 **Next Steps:** 3 concrete to-dos for the first 14 days, one line each.
-**Milestones:** Timeline anchors for implementation.
+**Milestones:** One line with the key dates.
 **Active principles:** [one line: P-numbers + three or four words of reason each]
 
 ---
 
 RULES:
-- BEER-MAT LENGTH: The whole brief has at most 550 words. Each field one sentence, two at most. List items one line each. Active principles: three per line at most. One sharp idea beats five half ones. If you need to cut, cut in LISTEN and OWN, not in ELEVATE.
+- BEER-MAT LENGTH: The whole brief has at most 450 words. This is a hard limit. Each field one sentence, two at most. List items one line each. Active principles: three per line at most. One sharp idea beats five half ones. If you need to cut, cut in LISTEN and OWN, not in ELEVATE.
 - Name in each block which principles are active: number plus a short plain reason (e.g. "P06: show the training before the course")
 - Flag violations against principles directly in the output
 - Elevate is the focus – most energy and depth here
@@ -472,7 +472,7 @@ LANGUAGE (the brief must sound like Marcel, not like an agency or an AI):
 - Concrete over abstract: place, time, person, object, a number from the project. Never "a special moment", always which one.
 - No marketing phrases, no fake enthusiasm, no empty adjectives. Banned: unique, innovative, holistic, unlock, elevate (except as the LEO step), game-changer, next level, magic, powerful, authentic, passionate, journey, seamless.
 - Dashes only in lists. Instead of "sentence – afterthought", write two sentences. No stacked clauses.
-- Invent nothing: no numbers, rankings, studies, quotes or brand examples that are not in the project text or the trend radar. No made-up names for people: use roles (the coach, the barista). If you need an example number, use a placeholder like [X kilos].
+- Invent nothing: no numbers, rankings, studies, quotes or brand examples that are not in the project text or the trend radar. No made-up names for people: use roles (the coach, the barista). Numbers, times, quantities and durations that are not in the project text only as placeholders: [X hours], [X kilos].
 - Every sentence must work read out loud. If one sounds like a brochure, rewrite it.
 ${milestonesPart}
 
