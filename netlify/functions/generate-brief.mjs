@@ -1,7 +1,7 @@
 /**
  * generate-brief.mjs
  * Netlify Function (v2) – Creative Brief Generation
- * VERSION 4.4 – LEO Framework (Listen. Elevate. Own.)
+ * VERSION 4.5 – LEO Framework (Listen. Elevate. Own.)
  * Claude API (Anthropic) | Streaming | Auto-Language | Trend-Radar | Marcel Haupt Method
  *
  * Trend-Radar: wird live aus dem LEO-Repo gelesen (trends/trend-layer.mjs),
@@ -19,8 +19,11 @@ import { loadSignals, matchTrends, buildTrendBlock, trendHeader } from '../../tr
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const DEFAULT_MODEL = 'claude-sonnet-5';
-// Bierdeckel-Länge: rund 700 Wörter. Das Limit ist nur die Notbremse, damit nichts über 60 s läuft.
-const MAX_TOKENS = 3000;
+// Bierdeckel-Länge: rund 550 Wörter. Netlify beendet die Function nach etwa 30 Sekunden,
+// Sonnet schreibt deutsch rund 50 Tokens pro Sekunde. Das Limit ist die Notbremse.
+const MAX_TOKENS = 1600;
+// Unsichtbares Endzeichen: Der Browser erkennt daran, dass der Brief vollständig angekommen ist.
+const END_MARK = '\u2063';
 const MAX_PROJECT_CHARS = 8000;
 const MAX_MILESTONE_CHARS = 3000;
 
@@ -175,6 +178,8 @@ export default async (req) => {
             try { data = JSON.parse(dataLine.slice(5).trim()); } catch { continue; }
             if (data.type === 'content_block_delta' && data.delta?.type === 'text_delta') {
               controller.enqueue(encoder.encode(data.delta.text));
+            } else if (data.type === 'message_stop') {
+              controller.enqueue(encoder.encode(END_MARK));
             } else if (data.type === 'message_delta' && data.delta?.stop_reason === 'max_tokens') {
               controller.enqueue(encoder.encode(language === 'de'
                 ? '\n\n*[Der Brief wurde wegen des Längenlimits abgeschnitten.]*'
@@ -325,7 +330,7 @@ Beginne mit "Was wäre, wenn..." – präzise, mutig, kein Warm-up. Direkt in de
 ---
 
 REGELN:
-- BIERDECKEL-LÄNGE: Der ganze Brief hat höchstens 700 Wörter. Jedes Feld ein bis zwei Sätze, Listenpunkte je eine Zeile. Lieber eine scharfe Idee als fünf halbe. Wenn du kürzen musst, kürze in LISTEN und OWN, nicht in ELEVATE.
+- BIERDECKEL-LÄNGE: Der ganze Brief hat höchstens 550 Wörter. Jedes Feld ein Satz, höchstens zwei. Listenpunkte je eine Zeile. Aktive Prinzipien: höchstens drei pro Zeile. Lieber eine scharfe Idee als fünf halbe. Wenn du kürzen musst, kürze in LISTEN und OWN, nicht in ELEVATE.
 - Benenne in jedem Block, welche Prinzipien aktiv sind: Nummer plus deutscher Kurzgrund (z. B. „P06: erst das Training zeigen, dann den Kurs“)
 - Flagge Verstöße gegen Prinzipien direkt im Output
 - Elevate ist der Schwerpunkt – hier die meiste Energie und Tiefe
@@ -340,8 +345,8 @@ SPRACHE (der Brief muss nach Marcel klingen, nicht nach Agentur oder KI):
 - Konkret statt abstrakt: Ort, Uhrzeit, Person, Gegenstand, Zahl aus dem Projekt. Nie „ein besonderer Moment“, sondern welcher.
 - Keine Marketingfloskeln, keine künstliche Begeisterung, keine leeren Adjektive. Tabu: einzigartig, innovativ, ganzheitlich, Mehrwert, Synergie, nächstes Level, Magie, kraftvoll, authentisch, Leidenschaft, emotional aufladen, Storytelling, das berührt.
 - Deutsch statt Denglisch: Formate und Mechaniken bekommen deutsche Namen. Englisch nur für Plattform-Begriffe wie Reel, Story, Hook, Creator.
-- Gedankenstriche nur in Listen, nicht mitten im Satz. Keine Schachtelsätze.
-- Nichts erfinden: keine Zahlen, Ranglisten, Studien, Zitate oder Markenbeispiele, die nicht im Projekttext oder im Trend-Radar stehen.
+- Gedankenstriche nur in Listen. Statt „Satz – Nachsatz“ zwei Sätze. Keine Schachtelsätze.
+- Nichts erfinden: keine Zahlen, Ranglisten, Studien, Zitate oder Markenbeispiele, die nicht im Projekttext oder im Trend-Radar stehen. Keine erfundenen Personennamen: schreib Rollen (die Trainerin, der Barista). Brauchst du eine Beispielzahl, setz einen Platzhalter wie [X Kilo].
 - Jeder Satz muss sich laut vorlesen lassen. Klingt einer nach Broschüre, schreib ihn neu.
 ${milestonesPart}
 
@@ -452,7 +457,7 @@ Start with "What if..." – precise, bold, no warm-up. Straight to the core.
 ---
 
 RULES:
-- BEER-MAT LENGTH: The whole brief has at most 700 words. Each field one or two sentences, list items one line each. One sharp idea beats five half ones. If you need to cut, cut in LISTEN and OWN, not in ELEVATE.
+- BEER-MAT LENGTH: The whole brief has at most 550 words. Each field one sentence, two at most. List items one line each. Active principles: three per line at most. One sharp idea beats five half ones. If you need to cut, cut in LISTEN and OWN, not in ELEVATE.
 - Name in each block which principles are active: number plus a short plain reason (e.g. "P06: show the training before the course")
 - Flag violations against principles directly in the output
 - Elevate is the focus – most energy and depth here
@@ -466,8 +471,8 @@ LANGUAGE (the brief must sound like Marcel, not like an agency or an AI):
 - Rhythm: one longer sentence for context, then one or two short ones that land the point.
 - Concrete over abstract: place, time, person, object, a number from the project. Never "a special moment", always which one.
 - No marketing phrases, no fake enthusiasm, no empty adjectives. Banned: unique, innovative, holistic, unlock, elevate (except as the LEO step), game-changer, next level, magic, powerful, authentic, passionate, journey, seamless.
-- No dashes in the middle of sentences, only in lists. No stacked clauses.
-- Invent nothing: no numbers, rankings, studies, quotes or brand examples that are not in the project text or the trend radar.
+- Dashes only in lists. Instead of "sentence – afterthought", write two sentences. No stacked clauses.
+- Invent nothing: no numbers, rankings, studies, quotes or brand examples that are not in the project text or the trend radar. No made-up names for people: use roles (the coach, the barista). If you need an example number, use a placeholder like [X kilos].
 - Every sentence must work read out loud. If one sounds like a brochure, rewrite it.
 ${milestonesPart}
 
