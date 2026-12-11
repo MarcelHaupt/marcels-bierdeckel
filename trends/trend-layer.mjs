@@ -18,7 +18,7 @@ let cache = { at: 0, signals: null, origin: 'snapshot', stand: '' };
 // ─────────────────────────────────────────────
 // Sicherer Parser für JS-Literale (kein eval)
 // ─────────────────────────────────────────────
-function parseLiteral(src, start, env) {
+function parseLiteral(src, start, env, helpers = {}, skipped = new Set()) {
   let i = start;
   const fail = (msg) => { throw new Error(`Trend-Parser: ${msg} bei Zeichen ${i}`); };
 
@@ -71,7 +71,8 @@ function parseLiteral(src, start, env) {
     i++; const arr = [];
     ws();
     while (src[i] !== ']') {
-      arr.push(value());
+      const v = value();
+      if (v !== undefined) arr.push(v);
       ws();
       if (src[i] === ',') { i++; ws(); } else if (src[i] !== ']') fail('"," oder "]" erwartet');
     }
@@ -106,8 +107,26 @@ function parseLiteral(src, start, env) {
     if (id === 'true') return true;
     if (id === 'false') return false;
     if (id === 'null') return null;
+    ws();
+    if (src[i] === '(') {
+      // Hilfsfunktion wie viaTF('Label', 'id', '2026'): nur Literal-Argumente
+      i++; const args = [];
+      ws();
+      while (src[i] !== ')') {
+        args.push(value());
+        ws();
+        if (src[i] === ',') { i++; ws(); } else if (src[i] !== ')') fail('"," oder ")" erwartet');
+      }
+      i++;
+      const fn = helpers[id];
+      if (typeof fn === 'function') return fn(...args);
+      skipped.add(`${id}()`);
+      return undefined;
+    }
     if (Object.prototype.hasOwnProperty.call(env, id)) return env[id];
-    fail(`unbekannter Bezeichner ${id}`);
+    // Unbekannter Bezeichner: Wert weglassen statt die ganze Datei zu verwerfen
+    skipped.add(id);
+    return undefined;
   }
   return value();
 }
@@ -119,15 +138,33 @@ function afterEquals(text, marker) {
   return eq + 1;
 }
 
+// Bekannte Hilfsfunktionen aus trends.ts, nachgebaut ohne Code auszuführen.
+function buildHelpers(text) {
+  const helpers = {};
+  if (/function viaTF\s*\(/.test(text)) {
+    const tag = /label:\s*`\$\{label\}\s*\(([^)`]*)\)`/.exec(text);
+    const suffix = tag ? tag[1] : 'via The Trend File 2027';
+    helpers.viaTF = (label, fileId, date) => ({
+      label: `${label} (${suffix})`,
+      url: `https://drive.google.com/file/d/${fileId}/view`,
+      date: date || '',
+    });
+  }
+  return helpers;
+}
+
 export function parseTrendFile(text) {
   const env = {};
+  const helpers = buildHelpers(text);
+  const skipped = new Set();
   // Hilfskonstanten wie SHORT zuerst lesen
   const constRe = /^const ([A-Z_][A-Z0-9_]*)\s*=\s*\[/gm;
   let m;
   while ((m = constRe.exec(text))) {
-    env[m[1]] = parseLiteral(text, m.index + m[0].length - 1, env);
+    env[m[1]] = parseLiteral(text, m.index + m[0].length - 1, env, helpers, skipped);
   }
-  const signals = parseLiteral(text, afterEquals(text, 'export const TREND_SIGNALS'), env);
+  const signals = parseLiteral(text, afterEquals(text, 'export const TREND_SIGNALS'), env, helpers, skipped);
+  if (skipped.size) console.warn('[Trend-Radar] übersprungen:', [...skipped].join(', '));
   const standMatch = /Recherche-Stand:\s*(.+?)(?:\.\s|$)/m.exec(text);
   return { signals, stand: standMatch ? standMatch[1].trim() : '' };
 }
@@ -135,7 +172,8 @@ export function parseTrendFile(text) {
 function isValidSignal(s) {
   return s && typeof s.id === 'string' && typeof s.title === 'string' && typeof s.insight === 'string'
     && typeof s.move === 'string' && typeof s.domain === 'string' && typeof s.expires === 'string'
-    && Array.isArray(s.keywords) && Array.isArray(s.sources);
+    && Array.isArray(s.keywords) && Array.isArray(s.sources)
+    && s.sources.length > 0 && s.sources.every((q) => q && typeof q.label === 'string');
 }
 
 // ─────────────────────────────────────────────
@@ -169,7 +207,8 @@ export function matchTrends(signals, text, max = 4, now = new Date()) {
   const matches = [];
   for (const s of signals) {
     if (s.expires < today) continue;
-    const hits = s.keywords.filter((k) => {
+    const words = s.en && Array.isArray(s.en.keywords) ? s.keywords.concat(s.en.keywords) : s.keywords;
+    const hits = words.filter((k) => {
       if (typeof k !== 'string' || !k) return false;
       if (k.length <= 3) {
         const esc = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -200,7 +239,7 @@ export function buildTrendBlock(matches, language, stand) {
   const de = language === 'de';
   const head = de
     ? `TREND-RADAR (kuratiert von Marcel, Stand: ${stand || 'aktuell'})`
-    : `TREND RADAR (curated by Marcel, as of: ${stand || 'current'}; signals are written in German, translate them)`;
+    : `TREND RADAR (curated by Marcel, as of: ${stand || 'current'}; translate any signal that is still in German)`;
 
   if (!matches.length) {
     return de
@@ -209,7 +248,7 @@ export function buildTrendBlock(matches, language, stand) {
   }
 
   const lines = matches.map((m, n) => {
-    const s = m.signal;
+    const s = !de && m.signal.en && m.signal.en.title ? { ...m.signal, ...m.signal.en } : m.signal;
     const src = s.sources.map((q) => `${q.label}${q.date ? ', ' + q.date : ''}`).join('; ');
     return `[${n + 1}] ${s.title} (${s.domain})\n    Beobachtung: ${s.insight}\n    So nutzt du es: ${s.move}\n    Finger weg, wenn: ${s.skip || '–'}\n    Prinzipien: ${(s.principles || []).join(', ')}\n    Quelle: ${src}`;
   }).join('\n');
@@ -232,9 +271,9 @@ export function buildTrendBlock(matches, language, stand) {
 }
 
 // Kompakte Info für den Trend-Kasten im Browser (als Header, Base64-JSON)
-export function trendHeader(matches) {
+export function trendHeader(matches, language = 'de') {
   const data = matches.map((m) => ({
-    t: m.signal.title,
+    t: language !== 'de' && m.signal.en && m.signal.en.title ? m.signal.en.title : m.signal.title,
     d: m.signal.domain,
     s: m.signal.sources.slice(0, 2).map((q) => ({ l: q.label, u: q.url }))
   }));
