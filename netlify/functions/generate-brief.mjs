@@ -1,7 +1,7 @@
 /**
  * generate-brief.mjs
  * Netlify Function (v2) – Creative Brief Generation
- * VERSION 4.6 – LEO Framework (Listen. Elevate. Own.)
+ * VERSION 4.7 – LEO Framework (Listen. Elevate. Own.)
  * Claude API (Anthropic) | Streaming | Auto-Language | Trend-Radar | Marcel Haupt Method
  *
  * Trend-Radar: wird live aus dem LEO-Repo gelesen (trends/trend-layer.mjs),
@@ -288,15 +288,13 @@ Beginne mit "Was wäre, wenn..." – präzise, mutig, kein Warm-up. Direkt in de
 
 **Zielgruppe (wirklich):** Nicht Alter und Wohnort, sondern was sie bewegt. Was nervt sie? Was schicken sie im Gruppenchat?
 **Kultureller Kontext:** In welchem Moment, welcher Stimmung trifft dieser Content auf sie?
-**Trend-Signale:** 1–3 Signale aus dem Trend-Radar unten, je mit Namen, Quelle in Klammern und einem Satz, warum es hier passt. Passt keins: „Kein Signal aus dem Radar passt – bewusst zeitlos.“
+**Trend-Signale:** 1–2 Signale aus dem Trend-Radar unten, je eine Zeile: Name (Quelle): warum es hier passt. Passt keins: „Kein Signal aus dem Radar passt – bewusst zeitlos.“
 **Die unbequeme Wahrheit:** Was will niemand laut sagen, aber alle fühlen?
 **GET / WHO / TO / BY:**
 - GET: Was soll konkret erreicht werden?
 - WHO: Wer ist die Zielgruppe (emotional)?
 - TO: Welcher konkrete Nutzen?
 - BY: Welche Kanäle, Formate, Mechaniken?
-
-**Aktive Prinzipien:** [eine Zeile: P-Nummern + je drei, vier Wörter Grund]
 
 ---
 
@@ -312,7 +310,7 @@ Beginne mit "Was wäre, wenn..." – präzise, mutig, kein Warm-up. Direkt in de
 Nur die zwei Plattformen, die wirklich passen. Andere nicht erwähnen.
 **Das Drama:** Wo ist die Spannung? Warum schaut jemand nächste Woche wieder rein?
 **Content-Formate (genau 3):** Je Format eine Zeile: deutscher Name – was passiert – Plattform – Rhythmus – warum man wiederkommt.
-**Aktive Prinzipien:** [eine Zeile: P-Nummern + je drei, vier Wörter Grund]
+**Aktive Prinzipien:** [eine Zeile für den ganzen Brief: höchstens vier P-Nummern, je drei Wörter Grund]
 **Flags:** Wenn Ansätze gegen Prinzipien verstoßen, benenne es klar.
 
 ---
@@ -325,13 +323,12 @@ Nur die zwei Plattformen, die wirklich passen. Andere nicht erwähnen.
 **Community-Trigger:** Wie lädt dieser Content zum Remixen, Antworten, Weiterleiten ein? Was passiert NACH dem Post?
 **Next Steps:** 3 konkrete To-Dos für die ersten 14 Tage, je eine Zeile.
 **Meilensteine:** Eine Zeile mit den wichtigsten Terminen.
-**Aktive Prinzipien:** [eine Zeile: P-Nummern + je drei, vier Wörter Grund]
 
 ---
 
 REGELN:
-- BIERDECKEL-LÄNGE: Der ganze Brief hat höchstens 450 Wörter. Das ist eine harte Grenze. Jedes Feld ein Satz, höchstens zwei. Listenpunkte je eine Zeile. Aktive Prinzipien: höchstens drei pro Zeile. Lieber eine scharfe Idee als fünf halbe. Wenn du kürzen musst, kürze in LISTEN und OWN, nicht in ELEVATE.
-- Benenne in jedem Block, welche Prinzipien aktiv sind: Nummer plus deutscher Kurzgrund (z. B. „P06: erst das Training zeigen, dann den Kurs“)
+- BIERDECKEL-LÄNGE: Der ganze Brief hat höchstens 450 Wörter. Das ist eine harte Grenze. Jedes Feld ein Satz, höchstens zwei. Listenpunkte je eine Zeile. Lieber eine scharfe Idee als fünf halbe. Wenn du kürzen musst, kürze in LISTEN und OWN, nicht in ELEVATE.
+- Nenne die aktiven Prinzipien einmal, am Ende von ELEVATE: Nummer plus deutscher Kurzgrund (z. B. „P06: erst das Training zeigen, dann den Kurs“)
 - Flagge Verstöße gegen Prinzipien direkt im Output
 - Elevate ist der Schwerpunkt – hier die meiste Energie und Tiefe
 - Denke immer: Was passiert NACH dem Post?
@@ -415,15 +412,13 @@ Start with "What if..." – precise, bold, no warm-up. Straight to the core.
 
 **Target Audience (for real):** Not age and postcode, but what moves them. What annoys them? What do they send in group chats?
 **Cultural Context:** In what moment, what mood does this content meet them?
-**Trend Signals:** 1–3 signals from the trend radar below, each with its name, source in brackets and one sentence on why it fits. If none fits: "No radar signal fits – deliberately timeless."
+**Trend Signals:** 1–2 signals from the trend radar below, one line each: name (source): why it fits. If none fits: "No radar signal fits – deliberately timeless."
 **The uncomfortable truth:** What does no one say out loud but everyone feels?
 **GET / WHO / TO / BY:**
 - GET: What should be concretely achieved?
 - WHO: Who is the target audience (emotionally)?
 - TO: What concrete benefit?
 - BY: Which channels, formats, mechanics?
-
-**Active principles:** [one line: P-numbers + three or four words of reason each]
 
 ---
 
@@ -439,7 +434,7 @@ Start with "What if..." – precise, bold, no warm-up. Straight to the core.
 Only the two platforms that really fit. Do not mention others.
 **The Drama:** Where is the tension? Why does someone come back next week?
 **Content Formats (exactly 3):** One line per format: name – what happens – platform – rhythm – why people come back.
-**Active principles:** [one line: P-numbers + three or four words of reason each]
+**Active principles:** [one line for the whole brief: at most four P-numbers, three words of reason each]
 **Flags:** If any approaches violate principles, name it clearly.
 
 ---
@@ -452,13 +447,12 @@ Only the two platforms that really fit. Do not mention others.
 **Community Trigger:** How does this content invite remixing, responding, forwarding? What happens AFTER the post?
 **Next Steps:** 3 concrete to-dos for the first 14 days, one line each.
 **Milestones:** One line with the key dates.
-**Active principles:** [one line: P-numbers + three or four words of reason each]
 
 ---
 
 RULES:
-- BEER-MAT LENGTH: The whole brief has at most 450 words. This is a hard limit. Each field one sentence, two at most. List items one line each. Active principles: three per line at most. One sharp idea beats five half ones. If you need to cut, cut in LISTEN and OWN, not in ELEVATE.
-- Name in each block which principles are active: number plus a short plain reason (e.g. "P06: show the training before the course")
+- BEER-MAT LENGTH: The whole brief has at most 450 words. This is a hard limit. Each field one sentence, two at most. List items one line each. One sharp idea beats five half ones. If you need to cut, cut in LISTEN and OWN, not in ELEVATE.
+- Name the active principles once, at the end of ELEVATE: number plus a short plain reason (e.g. "P06: show the training before the course")
 - Flag violations against principles directly in the output
 - Elevate is the focus – most energy and depth here
 - Always think: What happens AFTER the post?
